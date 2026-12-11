@@ -45,6 +45,7 @@ import com.finderx.tunnel.vpn.LogStore
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Power
 import kotlinx.coroutines.delay
+import android.net.TrafficStats
 
 @Composable
 fun HomeScreen(
@@ -73,6 +74,22 @@ fun HomeScreen(
     }
 
     var elapsed by remember { mutableLongStateOf(0L) }
+    var downSpeed by remember { mutableLongStateOf(0L) }
+    var upSpeed by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(state) {
+        if (state is ConnectionState.Connected) {
+            var lastRx = TrafficStats.getTotalRxBytes()
+            var lastTx = TrafficStats.getTotalTxBytes()
+            while (true) {
+                delay(1000)
+                val rx = TrafficStats.getTotalRxBytes()
+                val tx = TrafficStats.getTotalTxBytes()
+                downSpeed = (rx - lastRx).coerceAtLeast(0)
+                upSpeed = (tx - lastTx).coerceAtLeast(0)
+                lastRx = rx; lastTx = tx
+            }
+        } else { downSpeed = 0; upSpeed = 0 }
+    }
     LaunchedEffect(state) {
         if (state is ConnectionState.Connected) {
             while (true) {
@@ -143,8 +160,8 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                StatBlock("Download", "0 B/s")
-                StatBlock("Upload", "0 B/s")
+                StatBlock("Download", formatSpeed(downSpeed))
+                StatBlock("Upload", formatSpeed(upSpeed))
             }
             Text(
                 "Engine live · SOCKS 127.0.0.1:10808 · TUN routing on",
@@ -193,4 +210,10 @@ private fun formatElapsed(ms: Long): String {
     val m = (totalSec % 3600) / 60
     val s = totalSec % 60
     return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%02d:%02d".format(m, s)
+}
+
+private fun formatSpeed(bytesPerSec: Long): String = when {
+    bytesPerSec < 1024 -> "$bytesPerSec B/s"
+    bytesPerSec < 1024 * 1024 -> "%.1f KB/s".format(bytesPerSec / 1024.0)
+    else -> "%.2f MB/s".format(bytesPerSec / 1048576.0)
 }
