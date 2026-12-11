@@ -1,0 +1,58 @@
+package com.finderx.tunnel.ui
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.finderx.tunnel.update.UpdateInfo
+import com.finderx.tunnel.update.Updater
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun UpdateSheet(currentVersionCode: Int) {
+    var info by remember { mutableStateOf<UpdateInfo?>(null) }
+    var dismissed by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    LaunchedEffect(Unit) {
+        info = Updater.check(currentVersionCode)
+    }
+    val update = info
+    if (update != null && !dismissed) {
+        ModalBottomSheet(onDismissRequest = { dismissed = true }) {
+            Column(Modifier.fillMaxWidth().padding(24.dp)) {
+                Text("Update available", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "FinderX Tunnel ${update.versionName} is ready to install.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(20.dp))
+                Row(Modifier.fillMaxWidth()) {
+                    OutlinedButton(onClick = { dismissed = true }, modifier = Modifier.weight(1f)) { Text("Later") }
+                    Spacer(Modifier.padding(horizontal = 6.dp))
+                    Button(onClick = { Updater.openDownload(context, update.apkUrl) }, modifier = Modifier.weight(1f)) { Text("Download") }
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+        }
+    }
+}
