@@ -113,6 +113,8 @@ class AlphaVpnService : VpnService() {
                 LogStore.log("TUN", "Traffic forwarding to SOCKS 127.0.0.1:${XrayConfig.SOCKS_PORT}")
                 if (EngineController.probe()) {
                     ConnectionCoordinator.onConnected(profile.name)
+                    val nm = getSystemService(NotificationManager::class.java)
+                    nm.notify(NOTIFICATION_ID, notification("Connected · ${profile.name}"))
                 } else {
                     ConnectionCoordinator.onError("Tunnel is not responding — check the server and resolver")
                     teardown()
@@ -177,7 +179,7 @@ class AlphaVpnService : VpnService() {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("FinderX Tunnel")
             .setContentText(text)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(com.finderx.tunnel.R.mipmap.ic_launcher)
             .setOngoing(true)
             .build()
     }
