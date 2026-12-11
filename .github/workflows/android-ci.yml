@@ -17,6 +17,10 @@ jobs:
         run: |
           mkdir -p app/libs
           curl -fsSL -o app/libs/alphatun.aar https://github.com/trigco/Alpha-Tunnel/releases/download/engine-v2/alphatun.aar
+          mkdir -p app/src/main/res/font
+          curl -fsSL -o app/src/main/res/font/manrope_regular.ttf https://fonts.gstatic.com/s/manrope/v23/xn7_YHE41ni1AdIRqAuZuw1Bx9mbZk79FO_F.ttf
+          curl -fsSL -o app/src/main/res/font/manrope_semibold.ttf https://fonts.gstatic.com/s/manrope/v23/xn7_YHE41ni1AdIRqAuZuw1Bx9mbZk4jE-_F.ttf
+          curl -fsSL -o app/src/main/res/font/manrope_extrabold.ttf https://fonts.gstatic.com/s/manrope/v23/xn7_YHE41ni1AdIRqAuZuw1Bx9mbZk59E-_F.ttf
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
