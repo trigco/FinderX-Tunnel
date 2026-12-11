@@ -20,9 +20,9 @@ android {
             val ks = file("../finderx-tunnel.jks")
             if (ks.exists()) {
                 storeFile = ks
-                storePassword = System.getenv("KEYSTORE_PASSWORD") ?: "finderxtunnel"
+                storePassword = System.getenv("KEYSTORE_PASSWORD") ?: ""
                 keyAlias = "finderx-tunnel"
-                keyPassword = System.getenv("KEY_PASSWORD") ?: "finderxtunnel"
+                keyPassword = System.getenv("KEY_PASSWORD") ?: ""
             }
         }
     }
