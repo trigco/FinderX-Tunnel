@@ -90,6 +90,7 @@ fun AppNav(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             // FinderX sheet nav: flat docked, rounded top corners only.
             NavigationBar(
