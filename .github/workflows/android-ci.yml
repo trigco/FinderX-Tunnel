@@ -24,7 +24,11 @@ jobs:
         with:
           gradle-version: "8.13"
       - name: Assemble release APKs
-        run: base64 -d finderx-tunnel.jks.b64 > finderx-tunnel.jks && gradle :app:assembleRelease
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: echo "$KEYSTORE_B64" | base64 -d > finderx-tunnel.jks && gradle :app:assembleRelease
       - name: Publish release + latest.json
         env:
           GH_TOKEN: ${{ github.token }}
