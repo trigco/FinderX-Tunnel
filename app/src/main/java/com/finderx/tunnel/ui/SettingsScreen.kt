@@ -23,6 +23,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.finderx.tunnel.data.AppSettings
 import com.finderx.tunnel.theme.SeedColor
+import androidx.compose.material3.Button
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import com.finderx.tunnel.update.Updater
+import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsScreen(settings: AppSettings, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
@@ -65,7 +74,32 @@ fun SettingsScreen(settings: AppSettings, onUpdate: ((AppSettings) -> AppSetting
         )
 
         Text("About", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 16.dp))
-        Text("FinderX Tunnel 1.1.0 — bring your own server.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("FinderX Tunnel 1.1.1 — bring your own server.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+        val context = LocalContext.current
+        val scope = rememberCoroutineScope()
+        var updateText by remember { mutableStateOf("Check for updates") }
+        var updateUrl by remember { mutableStateOf<String?>(null) }
+        Button(
+            onClick = {
+                val url = updateUrl
+                if (url != null) {
+                    Updater.openDownload(context, url)
+                } else {
+                    updateText = "Checking…"
+                    scope.launch {
+                        val info = Updater.check(2)
+                        if (info == null) {
+                            updateText = "Up to date"
+                        } else {
+                            updateText = "Update to ${info.versionName}"
+                            updateUrl = info.apkUrl
+                        }
+                    }
+                }
+            },
+            modifier = Modifier.padding(top = 12.dp)
+        ) { Text(updateText) }
     }
 }
 
