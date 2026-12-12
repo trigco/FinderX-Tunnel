@@ -468,8 +468,12 @@ object SshEngine {
         return host to port
     }
 
+    private val channelSemaphore = java.util.concurrent.Semaphore(6)
+
     private fun handleConnect(socket: Socket, input: InputStream, output: OutputStream, ssh: SSHClient, atyp: Byte) {
         val (host, port) = readTarget(input, atyp)
+        channelSemaphore.acquire()
+        try {
         val channel = ssh.newDirectConnection(host, port)
         try {
             channel.open()
@@ -487,6 +491,9 @@ object SshEngine {
         runCatching { channel.close() }
         upstream.interrupt()
         if (!socket.isClosed) runCatching { socket.close() }
+        } finally {
+            channelSemaphore.release()
+        }
     }
 
     /**
