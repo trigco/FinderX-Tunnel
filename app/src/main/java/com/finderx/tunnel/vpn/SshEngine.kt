@@ -105,23 +105,57 @@ object SshEngine {
 
     /** Consume an HTTP response header block byte-by-byte (never buffers into the SSH banner). Returns the status line. */
     private fun readHttpResponse(input: InputStream): String {
-        val status = StringBuilder()
-        var statusDone = false
-        var matched = 0 // progress through "\r\n\r\n"
+        val header = StringBuilder()
+        var matched = 0
         var total = 0
         val terminator = intArrayOf('\r'.code, '\n'.code, '\r'.code, '\n'.code)
-        while (total < 16384) {
+        while (total < 32768) {
             val b = input.read()
             if (b < 0) break
             total++
-            if (!statusDone) {
-                if (b == '\n'.code) statusDone = true
-                else if (b != '\r'.code && status.length < 200) status.append(b.toChar())
-            }
+            header.append(b.toChar())
             matched = if (b == terminator[matched]) matched + 1 else if (b == terminator[0]) 1 else 0
             if (matched == 4) break
         }
-        return status.toString()
+        val text = header.toString()
+        val status = text.lineSequence().firstOrNull()?.trim().orEmpty()
+        // Consume body so leftover bytes never poison the SSH banner.
+        val lower = text.lowercase()
+        val chunked = lower.contains("transfer-encoding:") && lower.contains("chunked")
+        val length = Regex("content-length:\\s*(\\d+)").find(lower)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
+        if (chunked) {
+            while (true) {
+                val sizeLine = readLine(input) ?: break
+                val size = sizeLine.trim().substringBefore(';').toLongOrNull(16) ?: break
+                if (size == 0L) { readLine(input); break }
+                skipFully(input, size + 2)
+            }
+        } else if (length > 0) {
+            skipFully(input, length)
+        }
+        return status
+    }
+
+    private fun readLine(input: InputStream): String? {
+        val sb = StringBuilder()
+        while (true) {
+            val b = input.read()
+            if (b < 0) return if (sb.isEmpty()) null else sb.toString()
+            if (b == '\n'.code) break
+            if (b != '\r'.code) sb.append(b.toChar())
+            if (sb.length > 8192) break
+        }
+        return sb.toString()
+    }
+
+    private fun skipFully(input: InputStream, count: Long) {
+        var left = count
+        val buf = ByteArray(4096)
+        while (left > 0) {
+            val n = input.read(buf, 0, minOf(left, buf.size.toLong()).toInt())
+            if (n < 0) break
+            left -= n
+        }
     }
 
     /** A Socket that delegates everything to the real socket but serves our shared pushback stream. */
@@ -278,11 +312,9 @@ object SshEngine {
                 }
                 var code = consumeResponseIfHttp(input)
                 var guard = 0
-                while (code != null && guard++ < 5 &&
-                    (code in 100..199 || code == 301 || code == 302 || code == 307 || code == 308)
-                ) {
-                    // 100 Continue, 101 Switching then 301/302 redirect etc:
-                    // keep consuming HTTP responses until SSH banner arrives.
+                while (code != null && guard++ < 8) {
+                    // HTTP Custom style: 301/403/101/200 chain ("Replace
+                    // response") — keep consuming until SSH banner arrives.
                     code = consumeResponseIfHttp(input)
                 }
                 if (index < parts.lastIndex) Thread.sleep(300)
