@@ -14,7 +14,6 @@ import com.finderx.tunnel.theme.FinderXTunnelTheme
 import com.finderx.tunnel.theme.SeedColor
 import com.finderx.tunnel.ui.AppNav
 import com.finderx.tunnel.ui.SplashScreen
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.finderx.tunnel.vpn.ConnectionCoordinator
