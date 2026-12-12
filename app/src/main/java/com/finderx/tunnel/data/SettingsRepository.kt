@@ -22,7 +22,9 @@ data class AppSettings(
     val muxWorkers: Int = 4,
     /** Extra resolvers for multiplexing, comma separated. */
     val muxResolvers: String = "https://dns.google/dns-query,https://cloudflare-dns.com/dns-query",
-    val speedBoost: Boolean = true
+    val speedBoost: Boolean = true,
+    /** Share tunnel via hotspot proxy (SOCKS info for hotspot clients). */
+    val hotspotShare: Boolean = false
 )
 
 class SettingsRepository(private val context: Context) {
@@ -32,6 +34,7 @@ class SettingsRepository(private val context: Context) {
     private val dynamicKey = booleanPreferencesKey("dynamic_color")
     private val dns1Key = stringPreferencesKey("dns1")
     private val dns2Key = stringPreferencesKey("dns2")
+    private val hotspotKey = booleanPreferencesKey("hotspot_share")
 
     private fun read(prefs: androidx.datastore.preferences.core.Preferences): AppSettings = AppSettings(
         dark = prefs[darkKey] ?: true,
@@ -39,7 +42,8 @@ class SettingsRepository(private val context: Context) {
         seedName = prefs[seedKey] ?: "Emerald",
         dynamicColor = prefs[dynamicKey] ?: false,
         dns1 = prefs[dns1Key] ?: "1.1.1.1",
-        dns2 = prefs[dns2Key] ?: ""
+        dns2 = prefs[dns2Key] ?: "",
+        hotspotShare = prefs[hotspotKey] ?: false
     )
 
     val settings: Flow<AppSettings> = context.settingsDataStore.data.map { prefs -> read(prefs) }
@@ -53,6 +57,7 @@ class SettingsRepository(private val context: Context) {
             prefs[dynamicKey] = next.dynamicColor
             prefs[dns1Key] = next.dns1
             prefs[dns2Key] = next.dns2
+            prefs[hotspotKey] = next.hotspotShare
         }
     }
 }
