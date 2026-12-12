@@ -1,1 +1,4 @@
-# Alpha Tunnel — keep rules land with each engine in Phase 1.
+-keep class org.bouncycastle.** { *; }
+-keep class net.schmizz.** { *; }
+-dontwarn org.bouncycastle.**
+-dontwarn net.schmizz.**
