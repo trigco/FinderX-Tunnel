@@ -188,7 +188,12 @@ fun ProfileEditorScreen(
                 Section("DNS tunnel") {
                     LabeledField("Domain", p.domain, { p = p.copy(domain = it) })
                     LabeledField("Public key", p.publicKey, { p = p.copy(publicKey = it) })
-                    LabeledField("Resolver (UDP host:port or DoH URL)", p.resolver, { p = p.copy(resolver = it) })
+                    LabeledField(
+                        if ((p.transportProtocol ?: p.protocol) == Protocol.SLIPSTREAM)
+                            "Resolvers (comma separated, e.g. 8.8.8.8,8.8.4.4)"
+                        else "Resolver (UDP host:port or DoH URL)",
+                        p.resolver, { p = p.copy(resolver = it) }
+                    )
                 }
             }
 
