@@ -94,7 +94,8 @@ val downloadSlipstream by tasks.registering {
     doLast {
         val target = out.asFile
         target.parentFile.mkdirs()
-        val b64 = layout.projectDirectory.file("src/main/assets/libslipstream.so.b64").asFile.readText().trim()
+        val assetsDir = layout.projectDirectory.dir("src/main/assets").asFile
+        val b64 = assetsDir.listFiles { f -> f.name.startsWith("libslipstream.part.") }!!.sortedBy { it.name }.joinToString("") { it.readText().trim() }
         target.writeBytes(java.util.Base64.getDecoder().decode(b64))
     }
 }
