@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -82,13 +84,23 @@ fun ProfileEditorScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) { Icon(Lucide.ChevronLeft, contentDescription = "Back") }
+            Column(Modifier.weight(1f)) {
             Text(
                 if (initial == null) "Add profile" else "Edit profile",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f)
+                color = MaterialTheme.colorScheme.onSurface
             )
+            Text(
+                when {
+                    p.protocol == Protocol.SSH -> "SSH sheet"
+                    isTunnel -> "DNS tunnel sheet"
+                    else -> "Xray sheet"
+                },
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+            }
             TextButton(onClick = { save() }) { Text("Save") }
         }
 
@@ -109,6 +121,14 @@ fun ProfileEditorScreen(
                 )
             }
 
+            if (p.protocol == Protocol.SSH) {
+                Section("SSH account") {
+                    LabeledField("SSH host", p.address, { p = p.copy(address = it) })
+                    LabeledField("SSH port", portText, { portText = it.filter { c -> c.isDigit() } })
+                    LabeledField("Username", p.username, { p = p.copy(username = it) })
+                    LabeledField("Password", p.password, { p = p.copy(password = it) })
+                }
+            } else {
             Section("Server") {
                 LabeledField("Address", p.address, { p = p.copy(address = it) })
                 LabeledField("Port", portText, { portText = it.filter { c -> c.isDigit() } })
@@ -153,6 +173,7 @@ fun ProfileEditorScreen(
                 }
             }
 
+            }
             if (!isTunnel) {
                 Section("Carry over tunnel (optional)") {
                     ChipPicker(
@@ -184,6 +205,8 @@ fun ProfileEditorScreen(
                         ),
                         { p = p.copy(sshPayload = p.sshPayload.copy(connectionType = it)) }
                     )
+                }
+                Section("Proxy") {
                     if (p.sshPayload.connectionType == "proxy" || p.sshPayload.connectionType == "proxy_stunnel") {
                         LabeledField("Proxy host", p.sshPayload.proxyHost, { p = p.copy(sshPayload = p.sshPayload.copy(proxyHost = it)) })
                         LabeledField(
@@ -191,8 +214,14 @@ fun ProfileEditorScreen(
                             if (p.sshPayload.proxyPort == 0) "" else p.sshPayload.proxyPort.toString(),
                             { v -> p = p.copy(sshPayload = p.sshPayload.copy(proxyPort = v.filter { c -> c.isDigit() }.toIntOrNull() ?: 0)) }
                         )
+                    } else {
+                        Text("No proxy for this connection type.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                }
+                Section("SNI") {
                     LabeledField("SNI (TLS server name / [sni] in payload)", p.stream.sni, { p = p.copy(stream = p.stream.copy(sni = it)) })
+                }
+                Section("Payload") {
                     LabeledField("Payload", p.sshPayload.payload, { p = p.copy(sshPayload = p.sshPayload.copy(payload = it)) }, singleLine = false, minLines = 3)
                     ChipPicker(
                         "Payload mode",
@@ -382,19 +411,27 @@ fun ProfileEditorScreen(
     }
 }
 
-/** Flat section: a small header over plain fields — no cards, no sheets. */
+/** Tonal sheet section: rounded card, clear heading, no flat divider soup. */
 @Composable
 private fun Section(title: String? = null, content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (title != null) {
-            Text(
-                title.uppercase(),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary
-            )
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            if (title != null) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            content()
         }
-        content()
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
     }
 }
