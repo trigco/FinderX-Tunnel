@@ -142,21 +142,26 @@ object EngineController {
      * [protectFd] protects Go engine sockets, [protectSocket] protects
      * Java sockets (SSH) — both are the VpnService's protect.
      */
-    fun start(profile: Profile, protectFd: (Int) -> Boolean, protectSocket: (java.net.Socket) -> Boolean, logDir: File? = null, resolvedAddress: String? = null) {
+    fun start(profile: Profile, protectFd: (Int) -> Boolean, protectSocket: (java.net.Socket) -> Boolean, logDir: File? = null, resolvedAddress: String? = null, nativeLibraryDir: File? = null) {
         protector = protectFd
         ensureInit()
         stopEngines()
         sessionActive = true
 
         if (XrayConfig.needsTunnel(profile)) {
-            val resolver = profile.resolver.ifBlank { "https://dns.google/dns-query" }
-            Alphatun.startDnstt(
-                profile.domain,
-                profile.publicKey,
-                resolver,
-                "127.0.0.1:${XrayConfig.DNSTT_PORT}"
-            )
-            LogStore.log("VPN", "DNSTT pipe up: ${profile.domain} via $resolver")
+            val tunnelProtocol = profile.transportProtocol ?: profile.protocol
+            if (tunnelProtocol == Protocol.SLIPSTREAM) {
+                SlipstreamEngine.start(profile, nativeLibraryDir)
+            } else {
+                val resolver = profile.resolver.ifBlank { "https://dns.google/dns-query" }
+                Alphatun.startDnstt(
+                    profile.domain,
+                    profile.publicKey,
+                    resolver,
+                    "127.0.0.1:${XrayConfig.DNSTT_PORT}"
+                )
+                LogStore.log("VPN", "DNSTT pipe up: ${profile.domain} via $resolver")
+            }
         }
 
         if (profile.protocol == Protocol.SSH) {
@@ -192,6 +197,7 @@ object EngineController {
         stopXrayLogTail()
         runCatching { LibXray.resetDNS() }
         runCatching { Alphatun.stopDnstt() }
+        runCatching { SlipstreamEngine.stop() }
         runCatching { SshEngine.stop() }
     }
 
