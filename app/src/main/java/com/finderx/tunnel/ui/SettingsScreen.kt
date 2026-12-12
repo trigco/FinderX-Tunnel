@@ -74,7 +74,7 @@ fun SettingsScreen(settings: AppSettings, onUpdate: ((AppSettings) -> AppSetting
         )
 
         Text("About", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 16.dp))
-        Text("FinderX Tunnel 1.1.8 — bring your own server.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("FinderX Tunnel 1.2.0 — bring your own server.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
@@ -88,7 +88,7 @@ fun SettingsScreen(settings: AppSettings, onUpdate: ((AppSettings) -> AppSetting
                 } else {
                     updateText = "Checking…"
                     scope.launch {
-                        val info = Updater.check(10)
+                        val info = Updater.check(11)
                         if (info == null) {
                             updateText = "Up to date"
                         } else {
