@@ -276,10 +276,14 @@ object SshEngine {
                     val label = if (parts.size > 1) "Sending payload (${index + 1}/${parts.size})" else "Sending payload"
                     LogStore.log("SSH", "$label: ${displayPayload(part)}")
                 }
-                val code = consumeResponseIfHttp(input)
-                if (index == parts.lastIndex && code != null && code in 100..199 && code != 101) {
-                    // A 100 Continue means the real response is still coming.
-                    consumeResponseIfHttp(input)
+                var code = consumeResponseIfHttp(input)
+                var guard = 0
+                while (code != null && guard++ < 5 &&
+                    (code in 100..199 || code == 301 || code == 302 || code == 307 || code == 308)
+                ) {
+                    // 100 Continue, 101 Switching then 301/302 redirect etc:
+                    // keep consuming HTTP responses until SSH banner arrives.
+                    code = consumeResponseIfHttp(input)
                 }
                 if (index < parts.lastIndex) Thread.sleep(300)
             }
