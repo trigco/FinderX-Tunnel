@@ -16,6 +16,11 @@ language - HCT seed palette, tonal surfaces, sheet navigation.
 - Signed arm64-v8a and armeabi-v7a APKs
 
 ## Changelog
+- **1.1.3** - SSH redirect fix (101 then 301/302 responses consumed
+  correctly); update sheet wired with the current versionCode.
+- **1.1.2** - In-app update bottom sheet on launch when a newer
+  release exists; BouncyCastle/sshj ProGuard keep rules.
+- **1.1.1** - Settings "Check for updates" button.
 - **1.1.0** - Logo, real traffic speed, live notification, tonal background/status area.
 - **1.0.0** - First release: FinderX M3 Expressive UI, HCT colour,
   multiplexing settings, signing key, updater, CI releases.
