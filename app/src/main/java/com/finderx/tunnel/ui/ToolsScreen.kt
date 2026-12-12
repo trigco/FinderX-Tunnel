@@ -1,6 +1,15 @@
 package com.finderx.tunnel.ui
 
 import android.content.Intent
+import android.os.Build
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -30,6 +40,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -48,7 +60,7 @@ import com.composables.icons.lucide.Share2
 import com.composables.icons.lucide.Trash2
 import kotlinx.coroutines.launch
 
-private enum class ToolPanel { SPEED, MTU, RESOLVERS, DNS }
+private enum class ToolPanel { SPEED, MTU, RESOLVERS, DNS, HOTSPOT }
 
 @Composable
 fun ToolsScreen(
@@ -65,6 +77,7 @@ fun ToolsScreen(
         ToolPanel.MTU -> MtuPanel(onApplyMtu) { open = null }
         ToolPanel.RESOLVERS -> ResolverPanel(onApplyResolver) { open = null }
         ToolPanel.DNS -> DnsPanel(settings, onUpdateSettings) { open = null }
+        ToolPanel.HOTSPOT -> HotspotPanel(settings, onUpdateSettings) { open = null }
         null -> Column(
             modifier = Modifier.fillMaxSize().padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -75,6 +88,7 @@ fun ToolsScreen(
             ToolRow(Lucide.Ruler, "MTU finder", "Largest unfragmented packet on this network", onClick = { open = ToolPanel.MTU })
             ToolRow(Lucide.Search, "Resolver scanner", "Which DNS resolvers answer from here, and how fast", onClick = { open = ToolPanel.RESOLVERS })
             ToolRow(Lucide.Network, "DNS settings", "DNS servers for the VPN — forwarded through the tunnel", onClick = { open = ToolPanel.DNS })
+            ToolRow(Lucide.Share2, "Hotspot proxy share", "Share the tunnel to hotspot devices via SOCKS proxy", onClick = { open = ToolPanel.HOTSPOT })
         }
     }
 }
@@ -276,12 +290,77 @@ private fun DnsPanel(
 }
 
 @Composable
+private fun HotspotPanel(
+    settings: AppSettings,
+    onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit,
+    onBack: () -> Unit
+) {
+    Column(
+        Modifier.fillMaxSize().padding(12.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        PanelHeader("Hotspot proxy share", onBack)
+        Text(
+            "Turn on your phone hotspot, connect the other device, then set its Wi-Fi proxy to the address below. Its traffic goes through this phone's tunnel.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        ) {
+            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Share via hotspot proxy", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        if (settings.hotspotShare) "On — proxy info below" else "Off",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = settings.hotspotShare,
+                    onCheckedChange = { v -> onUpdateSettings { it.copy(hotspotShare = v) } }
+                )
+            }
+        }
+        if (settings.hotspotShare) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Proxy for hotspot clients", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    Text("Type: SOCKS5", style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace)
+                    Text("Host: 192.168.43.1", style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace)
+                    Text("Port: 10808", style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace)
+                    Text(
+                        "192.168.43.1 is the usual Android hotspot gateway — if your phone uses a different gateway, use that address with the same port. Keep FinderX Tunnel connected while sharing.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun LogsScreen(onBack: () -> Unit) {
     val entries by LogStore.entries.collectAsState()
     val context = LocalContext.current
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Logs", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Column(Modifier.weight(1f)) {
+                Text("Logs", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+                Text(
+                    "Connection and engine events",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             IconButton(onClick = {
                 val intent = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
@@ -291,6 +370,32 @@ fun LogsScreen(onBack: () -> Unit) {
             }) { Icon(Lucide.Share2, contentDescription = "Share logs") }
             IconButton(onClick = { LogStore.clear() }) { Icon(Lucide.Trash2, contentDescription = "Clear logs") }
             TextButtonBack(onBack)
+        }
+        Spacer(Modifier.height(12.dp))
+        // Device info heading card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Device", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                Text(
+                    "${Build.MANUFACTURER} ${Build.MODEL}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) · ${Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown ABI"}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    "FinderX Tunnel 1.2.0 · ${entries.size} log entries",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
         if (entries.isEmpty()) {
             Text(
@@ -302,13 +407,56 @@ fun LogsScreen(onBack: () -> Unit) {
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(top = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(entries) { entry ->
-                    Text(
-                        "${entry.time}  [${entry.tag}]  ${entry.message}",
-                        style = MaterialTheme.typography.bodySmall
-                    )
+                    val tagColor = when (entry.tag) {
+                        "VPN" -> MaterialTheme.colorScheme.primary
+                        "SSH", "XRAY", "TUN" -> MaterialTheme.colorScheme.secondary
+                        else -> MaterialTheme.colorScheme.tertiary
+                    }
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                    ) {
+                        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                            Box(
+                                Modifier.size(8.dp).clip(CircleShape).background(tagColor)
+                                    .align(Alignment.CenterVertically)
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(
+                                        Modifier.clip(RoundedCornerShape(50))
+                                            .background(tagColor.copy(alpha = 0.16f))
+                                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                                    ) {
+                                        Text(
+                                            entry.tag,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = tagColor
+                                        )
+                                    }
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        entry.time,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontFamily = FontFamily.Monospace,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    entry.message,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
