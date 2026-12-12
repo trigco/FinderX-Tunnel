@@ -1,6 +1,6 @@
 # FinderX Tunnel
 
-**Current release: FinderX Tunnel 1.3.0**
+**Current release: FinderX Tunnel 1.3.1**
 
 Superfast DNS tunnel VPN for Android with multiplexing support.
 Bring your own server: VLESS over DNSTT / Slipstream, TCP/QUIC (XHTTP/xudp),
@@ -16,6 +16,10 @@ language - HCT seed palette, tonal surfaces, sheet navigation.
 - Signed arm64-v8a and armeabi-v7a APKs
 
 ## Changelog
+- **1.3.1** - DNS fix: TUN DNS (port 53) routed to Xray built-in DNS
+  outbound with DoH upstream through the tunnel (UDP cannot ride
+  VLESS-TCP/Slipstream); IPv6 TUN address + default route so apps
+  cannot bypass the tunnel over IPv6.
 - **1.3.0** - Slipstream engine: bundled slipstream-client, multi-resolver
   (comma separated, e.g. 8.8.8.8,8.8.4.4 + local resolvers), VLESS chain
   over Slipstream like DNSTT. Arm64 only (no upstream arm32 client).
