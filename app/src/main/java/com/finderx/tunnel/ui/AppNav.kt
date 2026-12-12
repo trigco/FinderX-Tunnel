@@ -1,5 +1,14 @@
 package com.finderx.tunnel.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -58,7 +67,7 @@ fun AppNav(
     coordinator: ConnectionCoordinator
 ) {
     val scope = rememberCoroutineScope()
-    UpdateSheet(currentVersionCode = 10)
+    UpdateSheet(currentVersionCode = 11)
     val profiles by profileRepository.profiles.collectAsStateWithLifecycle(initialValue = emptyList())
     val selectedId by profileRepository.selectedId.collectAsStateWithLifecycle(initialValue = null)
     val connState by coordinator.state.collectAsState()
@@ -109,8 +118,30 @@ fun AppNav(
             }
         }
     ) { padding ->
-        androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
-            when (tab) {
+        Box(Modifier.padding(padding)) {
+            AnimatedContent(
+                targetState = tab,
+                transitionSpec = {
+                    val dir = if (targetState > initialState) 1 else -1
+                    (slideInHorizontally(
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        )
+                    ) { width -> dir * width / 4 } + fadeIn(
+                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
+                    )) togetherWith (slideOutHorizontally(
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        )
+                    ) { width -> -dir * width / 4 } + fadeOut(
+                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
+                    ))
+                },
+                label = "tabTransition"
+            ) { currentTab ->
+            when (currentTab) {
                 0 -> HomeScreen(
                     profile = profiles.firstOrNull { it.id == selectedId },
                     state = connState,
@@ -167,6 +198,7 @@ fun AppNav(
                     settings = settings,
                     onUpdate = { transform -> scope.launch { settingsRepository.update(transform) } }
                 )
+            }
             }
         }
     }
