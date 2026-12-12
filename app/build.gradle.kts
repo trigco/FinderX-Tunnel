@@ -12,8 +12,8 @@ android {
         applicationId = "com.finderx.tunnel"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.2.0"
+        versionCode = 13
+        versionName = "1.3.0"
     }
     signingConfigs {
         create("release") {
@@ -53,7 +53,12 @@ android {
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
     testOptions { unitTests.isReturnDefaultValues = true }
-    packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
+    packaging {
+        resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" }
+        // libslipstream.so must be extracted to nativeLibraryDir so it can
+        // be executed as a process (SlipstreamEngine).
+        jniLibs { useLegacyPackaging = true }
+    }
 }
 
 dependencies {
@@ -77,3 +82,21 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit)
 }
+
+// Slipstream client binary (EndPositive/slipstream v0.1.1). Only linux-arm64
+// and linux-x86_64 assets exist upstream — no arm32 build, so armeabi-v7a
+// APKs ship without it and SlipstreamEngine reports that clearly.
+// NOTE: upstream binary is glibc-dynamic; if it fails to exec on Android,
+// replace this download with an NDK cross-build of the slipstream source.
+val downloadSlipstream by tasks.registering {
+    val out = layout.projectDirectory.file("src/main/jniLibs/arm64-v8a/libslipstream.so")
+    outputs.file(out)
+    doLast {
+        val target = out.asFile
+        target.parentFile.mkdirs()
+        val b64 = layout.projectDirectory.file("src/main/assets/libslipstream.so.b64").asFile.readText().trim()
+        target.writeBytes(java.util.Base64.getDecoder().decode(b64))
+    }
+}
+
+tasks.named("preBuild") { dependsOn(downloadSlipstream) }
