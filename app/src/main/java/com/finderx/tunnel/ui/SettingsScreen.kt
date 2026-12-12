@@ -74,7 +74,7 @@ fun SettingsScreen(settings: AppSettings, onUpdate: ((AppSettings) -> AppSetting
         )
 
         Text("About", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 16.dp))
-        Text("FinderX Tunnel 1.1.1 — bring your own server.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("FinderX Tunnel 1.1.2 — bring your own server.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
