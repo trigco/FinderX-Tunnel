@@ -32,7 +32,26 @@ object XrayConfig {
 
         val root = JSONObject()
         root.put("log", JSONObject().put("loglevel", "warning"))
-        root.put("dns", JSONObject().put("servers", JSONArray().put("1.1.1.1")))
+        // App DNS arrives as UDP :53 through tun2socks. It cannot ride a
+        // TCP-only outbound (VLESS-TCP over the Slipstream pipe drops UDP),
+        // so port 53 is routed to Xray's built-in DNS outbound below, which
+        // answers from this DNS module. Upstream is DoH by IP literal
+        // (no bootstrap lookup, no ISP port-53 interception); the module's
+        // own queries carry inboundTag "dns-in" and are routed through the
+        // proxy when that cannot loop (chained pipe or IP-literal server).
+        root.put(
+            "dns",
+            JSONObject().put("tag", "dns-in")
+                .put("queryStrategy", "UseIPv4")
+                .put(
+                    "servers",
+                    JSONArray().put(
+                        JSONObject().put("address", "https://1.1.1.1/dns-query")
+                    ).put(
+                        JSONObject().put("address", "https://8.8.8.8/dns-query")
+                    )
+                )
+        )
 
         val socksIn = JSONObject()
             .put("tag", "socks-in")
@@ -164,18 +183,39 @@ object XrayConfig {
 
         root.put(
             "outbounds",
-            JSONArray().put(out).put(JSONObject().put("tag", "direct").put("protocol", "freedom"))
+            JSONArray().put(out)
+                .put(JSONObject().put("tag", "dns-out").put("protocol", "dns"))
+                .put(JSONObject().put("tag", "direct").put("protocol", "freedom"))
+        )
+        val rules = JSONArray()
+            // TUN DNS (UDP/TCP 53) -> built-in DNS module, never the
+            // TCP-only proxy outbound.
+            .put(
+                JSONObject().put("type", "field")
+                    .put("port", "53")
+                    .put("outboundTag", "dns-out")
+            )
+        // Route the DNS module's DoH upstream through the tunnel when the
+        // proxy dial target needs no DNS itself (chained pipe, resolved
+        // IP override, or IP-literal server); otherwise it would loop.
+        val proxyNeedsDns = !chained && !tunnelPayload &&
+            addressOverride.isNullOrBlank() &&
+            profile.address.any { it.isLetter() }
+        if (!proxyNeedsDns) {
+            rules.put(
+                JSONObject().put("type", "field")
+                    .put("inboundTag", JSONArray().put("dns-in"))
+                    .put("outboundTag", "proxy")
+            )
+        }
+        rules.put(
+            JSONObject().put("type", "field")
+                .put("inboundTag", JSONArray().put("socks-in"))
+                .put("outboundTag", "proxy")
         )
         root.put(
             "routing",
-            JSONObject().put(
-                "rules",
-                JSONArray().put(
-                    JSONObject().put("type", "field")
-                        .put("inboundTag", JSONArray().put("socks-in"))
-                        .put("outboundTag", "proxy")
-                )
-            )
+            JSONObject().put("domainStrategy", "AsIs").put("rules", rules)
         )
         return root.toString()
     }
