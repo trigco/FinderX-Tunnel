@@ -1,3 +1,4 @@
+import java.util.Base64
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -96,7 +97,7 @@ val downloadSlipstream by tasks.registering {
         target.parentFile.mkdirs()
         val assetsDir = layout.projectDirectory.dir("src/main/assets").asFile
         val b64 = assetsDir.listFiles { f -> f.name.startsWith("libslipstream.part.") }!!.sortedBy { it.name }.joinToString("") { it.readText().trim() }
-        target.writeBytes(java.util.Base64.getDecoder().decode(b64))
+        target.writeBytes(Base64.getDecoder().decode(b64))
     }
 }
 
