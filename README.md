@@ -1,6 +1,6 @@
 # FinderX Tunnel
 
-**Current release: FinderX Tunnel 1.1.5**
+**Current release: FinderX Tunnel 1.1.6**
 
 Superfast DNS tunnel VPN for Android with multiplexing support.
 Bring your own server: VLESS over DNSTT, TCP/QUIC (XHTTP/xudp),
