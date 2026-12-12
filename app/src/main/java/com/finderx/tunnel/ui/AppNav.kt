@@ -58,6 +58,7 @@ fun AppNav(
     coordinator: ConnectionCoordinator
 ) {
     val scope = rememberCoroutineScope()
+    UpdateSheet(currentVersionCode = 4)
     val profiles by profileRepository.profiles.collectAsStateWithLifecycle(initialValue = emptyList())
     val selectedId by profileRepository.selectedId.collectAsStateWithLifecycle(initialValue = null)
     val connState by coordinator.state.collectAsState()
