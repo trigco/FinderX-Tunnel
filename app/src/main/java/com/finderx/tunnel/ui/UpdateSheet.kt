@@ -45,6 +45,12 @@ fun UpdateSheet(currentVersionCode: Int) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (update.notes.isNotBlank()) {
+                    Spacer(Modifier.height(16.dp))
+                    Text("What's new", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.height(6.dp))
+                    Text(update.notes, style = MaterialTheme.typography.bodyMedium)
+                }
                 Spacer(Modifier.height(20.dp))
                 Row(Modifier.fillMaxWidth()) {
                     OutlinedButton(onClick = { dismissed = true }, modifier = Modifier.weight(1f)) { Text("Later") }
