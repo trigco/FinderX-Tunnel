@@ -22,7 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.finderx.tunnel.update.UpdateInfo
+import com.finderx.tunnel.update.Updater.UpdateInfo
 import com.finderx.tunnel.update.Updater
 
 @OptIn(ExperimentalMaterial3Api::class)
