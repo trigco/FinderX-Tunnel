@@ -30,6 +30,23 @@ object Updater {
     }
 
     fun openDownload(context: Context, url: String) {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        // In-app download + install, FinderX style — no browser page.
+        Thread {
+            runCatching {
+                val dir = java.io.File(context.cacheDir, "updates").apply { mkdirs() }
+                val apk = java.io.File(dir, "finderx-tunnel-update.apk")
+                URL(url).openStream().use { input ->
+                    apk.outputStream().use { input.copyTo(it) }
+                }
+                val uri = androidx.core.content.FileProvider.getUriForFile(
+                    context, "com.finderx.tunnel.fileprovider", apk
+                )
+                val intent = Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(uri, "application/vnd.android.package-archive")
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                context.startActivity(intent)
+            }
+        }.start()
     }
 }
