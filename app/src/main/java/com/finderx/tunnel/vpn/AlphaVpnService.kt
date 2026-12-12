@@ -85,6 +85,13 @@ class AlphaVpnService : VpnService() {
                     .setMtu(mtu)
                     .addAddress("10.10.10.2", 32)
                     .addRoute("0.0.0.0", 0)
+                    // Capture IPv6 too: with only an IPv4 route, apps on a
+                    // dual-stack carrier bypass the tunnel over IPv6 (real
+                    // IP shown, or broken net). tun2socks forwards what it
+                    // can; the rest is dropped inside the TUN instead of
+                    // leaking, and apps fall back to IPv4 via the tunnel.
+                    .addAddress("fd00::2", 128)
+                    .addRoute("::", 0)
                     .addDnsServer(appSettings.dns1.ifBlank { "1.1.1.1" })
                 if (appSettings.dns2.isNotBlank()) builder.addDnsServer(appSettings.dns2)
                 // Exclude THIS app from the TUN at the OS level. Both
@@ -106,7 +113,7 @@ class AlphaVpnService : VpnService() {
                 tun = pfd
                 LogStore.log(
                     "TUN",
-                    "Interface up: 10.10.10.2/32, MTU $mtu, DNS ${appSettings.dns1.ifBlank { "1.1.1.1" }}" +
+                    "Interface up: 10.10.10.2/32 + fd00::2/128, MTU $mtu, DNS ${appSettings.dns1.ifBlank { "1.1.1.1" }}" +
                         if (appSettings.dns2.isNotBlank()) " / ${appSettings.dns2}" else ""
                 )
                 EngineController.start(profile, { fd -> protect(fd) }, { socket -> protectSocket(socket) }, filesDir, resolvedAddress, File(applicationInfo.nativeLibraryDir))
