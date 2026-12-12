@@ -29,15 +29,33 @@ object Updater {
         }.getOrNull()
     }
 
+    @Volatile var downloadProgress: Int = -1
+
     fun openDownload(context: Context, url: String) {
         // In-app download + install, FinderX style — no browser page.
         Thread {
             runCatching {
+                downloadProgress = 0
                 val dir = java.io.File(context.cacheDir, "updates").apply { mkdirs() }
                 val apk = java.io.File(dir, "finderx-tunnel-update.apk")
-                URL(url).openStream().use { input ->
-                    apk.outputStream().use { input.copyTo(it) }
+                val conn = URL(url).openConnection() as java.net.HttpURLConnection
+                conn.instanceFollowRedirects = true
+                conn.connect()
+                val total = conn.contentLengthLong
+                conn.inputStream.use { input ->
+                    apk.outputStream().use { output ->
+                        val buf = ByteArray(65536)
+                        var done = 0L
+                        while (true) {
+                            val n = input.read(buf)
+                            if (n < 0) break
+                            output.write(buf, 0, n)
+                            done += n
+                            if (total > 0) downloadProgress = (done * 100 / total).toInt()
+                        }
+                    }
                 }
+                downloadProgress = 100
                 val uri = androidx.core.content.FileProvider.getUriForFile(
                     context, "com.finderx.tunnel.fileprovider", apk
                 )
