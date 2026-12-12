@@ -23,9 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.finderx.tunnel.update.Updater
-import androidx.compose.material3.LinearProgressIndicator
-import kotlinx.coroutines.delay.UpdateInfo
-import com.finderx.tunnel.update.Updater
+import com.finderx.tunnel.update.Updater.UpdateInfo
 import androidx.compose.material3.LinearProgressIndicator
 import kotlinx.coroutines.delay
 
