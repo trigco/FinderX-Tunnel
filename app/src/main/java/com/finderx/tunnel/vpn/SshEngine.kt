@@ -338,6 +338,7 @@ object SshEngine {
         val ssh = SSHClient()
         ssh.addHostKeyVerifier(PromiscuousVerifier())
         ssh.connectTimeout = 30000
+        runCatching { ssh.connection.keepAlive.keepAliveInterval = 15 }
         ssh.socketFactory = primingFactory(profile, chained, protectSocket)
         LogStore.log("SSH", "SSH handshake with ${profile.address}:${profile.port}...")
         ssh.connect(host, port)
